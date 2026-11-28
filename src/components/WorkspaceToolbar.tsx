@@ -1,6 +1,6 @@
-import { Globe, Moon, Search, Sun, X } from 'lucide-react';
+import { Globe, Moon, Pencil, Search, Sun, X } from 'lucide-react';
 import { UIStrings } from '../i18n/translations';
-import { CategoryKey, EditionLanguageFilter, Locale, ThemeMode } from '../types';
+import { CategoryKey, EditionLanguageFilter, Locale, SiteEditorTab, ThemeMode } from '../types';
 
 interface WorkspaceToolbarProps {
   t: UIStrings;
@@ -14,6 +14,7 @@ interface WorkspaceToolbarProps {
   onCategoryChange: (cat: CategoryKey) => void;
   editionFilter: EditionLanguageFilter;
   onEditionFilterChange: (lang: EditionLanguageFilter) => void;
+  onOpenSiteEditor: (tab: SiteEditorTab) => void;
 }
 
 const CATEGORIES: CategoryKey[] = ['all', 'fiction', 'essay', 'poetry', 'architecture'];
@@ -30,6 +31,7 @@ export function WorkspaceToolbar({
   onCategoryChange,
   editionFilter,
   onEditionFilterChange,
+  onOpenSiteEditor,
 }: WorkspaceToolbarProps) {
   return (
     <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]">
@@ -47,14 +49,14 @@ export function WorkspaceToolbar({
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={t.toolbar.searchPlaceholder}
               aria-label={t.toolbar.searchPlaceholder}
-              className="w-full min-h-[42px] rounded-t border-b-2 border-[var(--border-strong)] bg-[var(--bg-input)] py-2.5 pl-10 pr-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors duration-150 focus:border-[#f39c12] focus:outline-none"
+              className="w-full min-h-[44px] rounded-t border-b-2 border-[var(--border-strong)] bg-[var(--bg-input)] py-2.5 pl-10 pr-10 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors duration-150 focus:border-[#f39c12] focus:outline-none sm:min-h-[42px] sm:text-sm"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => onSearchChange('')}
                 aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -127,6 +129,15 @@ export function WorkspaceToolbar({
                 <span>{t.toolbar.themeLight}</span>
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={() => onOpenSiteEditor('brand-hero')}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] whitespace-nowrap shrink-0 transition-colors duration-150 hover:border-[#f39c12] hover:text-[#ffbe70] cursor-pointer"
+            >
+              <Pencil className="h-3.5 w-3.5 text-[#f39c12]" aria-hidden="true" />
+              <span>{t.siteEditor.editButton}</span>
+            </button>
           </div>
         </div>
 
@@ -142,7 +153,7 @@ export function WorkspaceToolbar({
                   role="tab"
                   aria-selected={active}
                   onClick={() => onCategoryChange(cat)}
-                  className={`min-h-[36px] rounded px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer ${
+                  className={`min-h-[40px] rounded px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 sm:min-h-[36px] cursor-pointer ${
                     active
                       ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)]'
                       : 'border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/60 text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'

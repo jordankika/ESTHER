@@ -1,4 +1,4 @@
-import { BookOpen, Check, Plus } from 'lucide-react';
+import { BookOpen, Check, ExternalLink, Pencil, Plus } from 'lucide-react';
 import { UIStrings } from '../i18n/translations';
 import { BookItem, Locale } from '../types';
 import { BookCover } from './BookCover';
@@ -11,6 +11,8 @@ interface BookCardProps {
   isInCart: boolean;
   onOpenReader: (book: BookItem) => void;
   onAddToCart: (bookId: string) => void;
+  onEditBook: (book: BookItem) => void;
+  onOpenCart: () => void;
 }
 
 export function BookCard({
@@ -21,13 +23,15 @@ export function BookCard({
   isInCart,
   onOpenReader,
   onAddToCart,
+  onEditBook,
+  onOpenCart,
 }: BookCardProps) {
   const title = book.title[locale] || book.title.es;
   const categoryLabel = t.categories[book.category];
   const langLabel = book.editionLang.toUpperCase();
 
   return (
-    <article className="group flex flex-col justify-between rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 transition-colors duration-200 hover:border-[var(--border-strong)]">
+    <article className="group flex flex-col justify-between rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 transition-colors duration-200 hover:border-[var(--border-strong)] sm:p-5">
       <div>
         {/* 3:4 Cover Stage with 3D hover tilt & indigo ambient glow */}
         <button
@@ -82,7 +86,7 @@ export function BookCard({
       </div>
 
       {/* Price & Functional Action Footer */}
-      <div className="mt-6 flex items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-4">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-4">
         <div className="min-w-0">
           {isOwned ? (
             <span className="text-xs font-semibold text-[var(--accent-ochre)]">
@@ -95,24 +99,44 @@ export function BookCard({
           )}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onEditBook(book)}
+            aria-label={`${t.editCta}: ${title}`}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-[var(--border-hairline)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] whitespace-nowrap shrink-0 transition-colors duration-150 hover:border-[#f39c12] hover:text-[var(--text-primary)] cursor-pointer"
+          >
+            <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{t.editCta}</span>
+          </button>
+
           <button
             type="button"
             onClick={() => onOpenReader(book)}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded border border-[var(--border-strong)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] whitespace-nowrap shrink-0 transition-colors duration-150 hover:border-[#f39c12] hover:bg-[#f39c12]/10 cursor-pointer"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-[var(--border-strong)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] whitespace-nowrap shrink-0 transition-colors duration-150 hover:border-[#f39c12] hover:bg-[#f39c12]/10 cursor-pointer"
           >
             <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{isOwned ? t.catalog.readFullCta : t.catalog.previewCta}</span>
           </button>
 
+          <a
+            href={`?read=${encodeURIComponent(book.id)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={t.reader.openInNewWindow}
+            aria-label={`${t.reader.openInNewWindow}: ${title}`}
+            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded border border-[var(--border-strong)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] shrink-0 transition-colors duration-150 hover:border-[#f39c12] hover:text-[#ffbe70]"
+          >
+            <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          </a>
+
           {!isOwned && (
             <button
               type="button"
-              onClick={() => onAddToCart(book.id)}
-              disabled={isInCart}
-              className={`inline-flex min-h-[38px] items-center gap-1 rounded px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer ${
+              onClick={() => (isInCart ? onOpenCart() : onAddToCart(book.id))}
+              className={`inline-flex min-h-[40px] items-center gap-1 rounded px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer ${
                 isInCart
-                  ? 'border border-[#f39c12]/40 bg-[#f39c12]/15 text-[var(--accent-amber-bright)] cursor-default'
+                  ? 'border border-[#f39c12]/40 bg-[#f39c12]/15 text-[var(--accent-amber-bright)] hover:bg-[#f39c12]/25'
                   : 'bg-[#f39c12] text-[#121316] hover:bg-[#ffbe70]'
               }`}
             >

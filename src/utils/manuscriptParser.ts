@@ -130,3 +130,18 @@ export function downloadBookAsMarkdown(book: BookItem, locale: Locale): void {
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 }
+
+export function bookToMarkdown(book: BookItem, locale: Locale): string {
+  return book.chapters
+    .map((ch) => {
+      const chTitle = ch.title[locale] || ch.title.es || ch.title.fr;
+      const paragraphs = ch.paragraphs[locale]?.length
+        ? ch.paragraphs[locale]
+        : ch.paragraphs.es?.length
+          ? ch.paragraphs.es
+          : ch.paragraphs.fr || [];
+      return `## ${chTitle}\n\n${paragraphs.join('\n\n')}`;
+    })
+    .join('\n\n');
+}
+

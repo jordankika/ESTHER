@@ -70,3 +70,54 @@ export interface OrderReceipt {
   total: number;
   createdAt: string;
 }
+
+export type SiteEditorTab = 'brand-hero' | 'sections' | 'imprint' | 'footer';
+
+export interface SitePillar {
+  index: string;
+  title: string;
+  text: string;
+}
+
+export interface SiteLocaleOverride {
+  hero?: {
+    kicker?: string;
+    title?: string;
+    subtitle?: string;
+    primaryCta?: string;
+    secondaryCta?: string;
+    editionLabel?: string;
+    editionValue?: string;
+    formatsLabel?: string;
+    formatsValue?: string;
+  };
+  catalog?: {
+    heading?: string;
+    subheading?: string;
+  };
+  library?: {
+    heading?: string;
+    subheading?: string;
+  };
+  studio?: {
+    heading?: string;
+    subheading?: string;
+  };
+  imprint?: {
+    heading?: string;
+    body?: string;
+    pillars?: SitePillar[];
+  };
+  footer?: {
+    tagline?: string;
+    cities?: string;
+    rights?: string;
+  };
+}
+
+export interface SiteOverrides {
+  brandName?: string;
+  heroImage?: string;
+  locales?: Partial<Record<Locale, SiteLocaleOverride>>;
+}
+

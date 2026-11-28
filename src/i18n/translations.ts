@@ -88,6 +88,15 @@ export interface UIStrings {
     detectedChapters: string;
     previewDraftBtn: string;
     publishBtn: string;
+    editCoverBtn: string;
+    coverImageUrlLabel: string;
+    coverImageUrlPlaceholder: string;
+    uploadCoverBtn: string;
+    removeCoverBtn: string;
+    editingBannerLabel: string;
+    saveChangesBtn: string;
+    cancelEditBtn: string;
+    restoreOriginalBtn: string;
     clearBtn: string;
     validationTitle: string;
     validationAuthor: string;
@@ -117,9 +126,14 @@ export interface UIStrings {
     lockedNotice: string;
     unlockCta: string;
     downloadBtn: string;
+    editBookBtn: string;
     prevChapter: string;
     nextChapter: string;
     closeBtn: string;
+    enterFullscreen: string;
+    exitFullscreen: string;
+    openInNewWindow: string;
+    backToCatalog: string;
     metadataIsbn: string;
     metadataBinding: string;
     metadataEdition: string;
@@ -150,9 +164,56 @@ export interface UIStrings {
     addedToBag: string;
     orderComplete: string;
     manuscriptPublished: string;
+    bookUpdated: string;
+    bookRestored: string;
     manuscriptRemoved: string;
     sampleLoaded: string;
+    siteSaved: string;
+    siteReset: string;
   };
+  siteEditor: {
+    editButton: string;
+    editHeroButton: string;
+    title: string;
+    subtitle: string;
+    closeBtn: string;
+    tabs: {
+      brandHero: string;
+      sections: string;
+      imprint: string;
+      footer: string;
+    };
+    brandNameLabel: string;
+    heroImageLabel: string;
+    heroImageUrlPlaceholder: string;
+    uploadImageBtn: string;
+    restoreImageBtn: string;
+    heroKickerLabel: string;
+    heroTitleLabel: string;
+    heroSubtitleLabel: string;
+    heroPrimaryCtaLabel: string;
+    heroSecondaryCtaLabel: string;
+    heroEditionLabelLabel: string;
+    heroEditionValueLabel: string;
+    heroFormatsLabelLabel: string;
+    heroFormatsValueLabel: string;
+    catalogHeadingLabel: string;
+    catalogSubheadingLabel: string;
+    libraryHeadingLabel: string;
+    librarySubheadingLabel: string;
+    studioHeadingLabel: string;
+    studioSubheadingLabel: string;
+    imprintHeadingLabel: string;
+    imprintBodyLabel: string;
+    pillarTitleLabel: string;
+    pillarTextLabel: string;
+    footerTaglineLabel: string;
+    footerCitiesLabel: string;
+    footerRightsLabel: string;
+    saveBtn: string;
+    resetAllBtn: string;
+  };
+  editCta: string;
   footer: {
     tagline: string;
     cities: string;
@@ -162,7 +223,7 @@ export interface UIStrings {
 
 export const TRANSLATIONS: Record<Locale, UIStrings> = {
   es: {
-    brandName: 'Editorial Obsidian',
+    brandName: 'ESTHER BALAGUER NUEVO',
     nav: {
       catalog: 'Catálogo',
       library: 'Biblioteca',
@@ -257,6 +318,15 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
       detectedChapters: 'capítulos detectados',
       previewDraftBtn: 'Vista previa en lector',
       publishBtn: 'Publicar en catálogo',
+      editCoverBtn: 'Imagen de portada (opcional)',
+      coverImageUrlLabel: 'URL de portada',
+      coverImageUrlPlaceholder: 'https://... o sube una imagen',
+      uploadCoverBtn: 'Subir imagen',
+      removeCoverBtn: 'Usar cubierta clásica',
+      editingBannerLabel: 'Editando obra:',
+      saveChangesBtn: 'Guardar cambios',
+      cancelEditBtn: 'Cancelar edición',
+      restoreOriginalBtn: 'Restaurar original',
       clearBtn: 'Limpiar',
       validationTitle: 'Escribe un título para publicar la obra.',
       validationAuthor: 'Indica el nombre del autor o autora.',
@@ -299,9 +369,14 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
       lockedNotice: 'Estás leyendo el capítulo de muestra. Adquiere la edición completa para desbloquear todos los capítulos y la descarga.',
       unlockCta: 'Añadir a la bolsa',
       downloadBtn: 'Descargar edición (.md)',
+      editBookBtn: 'Editar obra',
       prevChapter: 'Anterior',
       nextChapter: 'Siguiente',
       closeBtn: 'Cerrar lector',
+      enterFullscreen: 'Pantalla completa',
+      exitFullscreen: 'Salir de pantalla completa',
+      openInNewWindow: 'Abrir en otra ventana',
+      backToCatalog: 'Volver al catálogo',
       metadataIsbn: 'ISBN',
       metadataBinding: 'Edición',
       metadataEdition: 'Idioma',
@@ -332,17 +407,64 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
       addedToBag: 'Añadido a tu bolsa editorial',
       orderComplete: 'Pedido confirmado. Libros añadidos a tu biblioteca.',
       manuscriptPublished: 'Manuscrito publicado en el catálogo',
+      bookUpdated: 'Cambios guardados correctamente',
+      bookRestored: 'Obra restaurada a su edición original',
       manuscriptRemoved: 'Obra eliminada de tu catálogo',
       sampleLoaded: 'Borrador de ejemplo cargado en el estudio',
+      siteSaved: 'Textos e imagen de portada actualizados',
+      siteReset: 'Textos originales restaurados',
     },
+    siteEditor: {
+      editButton: 'Editar textos',
+      editHeroButton: 'Editar portada',
+      title: 'Editor de Página y Textos',
+      subtitle: 'Personaliza el título de la marca, la portada, las secciones y el pie de página.',
+      closeBtn: 'Cerrar editor',
+      tabs: {
+        brandHero: 'Marca y Portada',
+        sections: 'Secciones',
+        imprint: 'Sello',
+        footer: 'Pie de página',
+      },
+      brandNameLabel: 'Título principal / Marca',
+      heroImageLabel: 'Imagen principal de portada',
+      heroImageUrlPlaceholder: 'https://... o sube una imagen',
+      uploadImageBtn: 'Subir imagen',
+      restoreImageBtn: 'Imagen original',
+      heroKickerLabel: 'Antetítulo',
+      heroTitleLabel: 'Titular principal',
+      heroSubtitleLabel: 'Subtítulo descriptivo',
+      heroPrimaryCtaLabel: 'Botón principal',
+      heroSecondaryCtaLabel: 'Botón secundario',
+      heroEditionLabelLabel: 'Etiqueta de edición',
+      heroEditionValueLabel: 'Valor de edición',
+      heroFormatsLabelLabel: 'Etiqueta de formatos',
+      heroFormatsValueLabel: 'Valor de formatos',
+      catalogHeadingLabel: 'Título del Catálogo',
+      catalogSubheadingLabel: 'Subtítulo del Catálogo',
+      libraryHeadingLabel: 'Título de Mi Biblioteca',
+      librarySubheadingLabel: 'Subtítulo de Mi Biblioteca',
+      studioHeadingLabel: 'Título del Estudio',
+      studioSubheadingLabel: 'Subtítulo del Estudio',
+      imprintHeadingLabel: 'Título del Sello',
+      imprintBodyLabel: 'Descripción del Sello',
+      pillarTitleLabel: 'Título del pilar',
+      pillarTextLabel: 'Texto del pilar',
+      footerTaglineLabel: 'Lema del pie de página',
+      footerCitiesLabel: 'Ciudades',
+      footerRightsLabel: 'Texto legal / Derechos',
+      saveBtn: 'Guardar cambios',
+      resetAllBtn: 'Restaurar originales',
+    },
+    editCta: 'Editar',
     footer: {
       tagline: 'Edición independiente, lectura pausada y publicación digital.',
       cities: 'Madrid · París',
-      rights: '© 2026 Editorial Obsidian',
+      rights: '© 2026 ESTHER BALAGUER NUEVO',
     },
   },
   fr: {
-    brandName: 'Éditions Obsidienne',
+    brandName: 'ESTHER BALAGUER NUEVO',
     nav: {
       catalog: 'Catalogue',
       library: 'Bibliothèque',
@@ -437,6 +559,15 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
       detectedChapters: 'chapitres détectés',
       previewDraftBtn: 'Aperçu dans le lecteur',
       publishBtn: 'Publier au catalogue',
+      editCoverBtn: 'Image de couverture (optionnel)',
+      coverImageUrlLabel: 'URL de couverture',
+      coverImageUrlPlaceholder: 'https://... ou importez une image',
+      uploadCoverBtn: 'Importer image',
+      removeCoverBtn: 'Reliure classique',
+      editingBannerLabel: 'Modification de l’œuvre :',
+      saveChangesBtn: 'Enregistrer',
+      cancelEditBtn: 'Annuler',
+      restoreOriginalBtn: 'Restaurer l’original',
       clearBtn: 'Effacer',
       validationTitle: 'Veuillez saisir un titre avant de publier.',
       validationAuthor: 'Veuillez indiquer le nom de l’auteur.',
@@ -479,9 +610,14 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
       lockedNotice: 'Vous lisez l’extrait offert. Ajoutez l’ouvrage au panier pour débloquer tous les chapitres et le téléchargement.',
       unlockCta: 'Ajouter au panier',
       downloadBtn: 'Télécharger l’édition (.md)',
+      editBookBtn: 'Modifier',
       prevChapter: 'Précédent',
       nextChapter: 'Suivant',
       closeBtn: 'Fermer le lecteur',
+      enterFullscreen: 'Plein écran',
+      exitFullscreen: 'Quitter le plein écran',
+      openInNewWindow: 'Ouvrir dans une autre fenêtre',
+      backToCatalog: 'Retour au catalogue',
       metadataIsbn: 'ISBN',
       metadataBinding: 'Édition',
       metadataEdition: 'Langue',
@@ -512,13 +648,60 @@ export const TRANSLATIONS: Record<Locale, UIStrings> = {
       addedToBag: 'Ajouté à votre panier éditorial',
       orderComplete: 'Commande validée. Livres ajoutés à votre bibliothèque.',
       manuscriptPublished: 'Manuscrit publié au catalogue',
+      bookUpdated: 'Modifications enregistrées',
+      bookRestored: 'Édition originale restaurée',
       manuscriptRemoved: 'Ouvrage retiré de votre catalogue',
       sampleLoaded: 'Brouillon exemple chargé dans l’atelier',
+      siteSaved: 'Textes et image mis à jour',
+      siteReset: 'Textes d’origine restaurés',
     },
+    siteEditor: {
+      editButton: 'Modifier les textes',
+      editHeroButton: 'Modifier l’en-tête',
+      title: 'Éditeur de Page & Textes',
+      subtitle: 'Personnalisez le titre de la marque, la couverture, les rubriques et le pied de page.',
+      closeBtn: 'Fermer l’éditeur',
+      tabs: {
+        brandHero: 'Marque & Une',
+        sections: 'Rubriques',
+        imprint: 'Maison',
+        footer: 'Pied de page',
+      },
+      brandNameLabel: 'Titre principal / Marque',
+      heroImageLabel: 'Image principale de couverture',
+      heroImageUrlPlaceholder: 'https://... ou importez une image',
+      uploadImageBtn: 'Importer image',
+      restoreImageBtn: 'Image d’origine',
+      heroKickerLabel: 'Surtitre',
+      heroTitleLabel: 'Grand titre',
+      heroSubtitleLabel: 'Sous-titre',
+      heroPrimaryCtaLabel: 'Bouton principal',
+      heroSecondaryCtaLabel: 'Bouton secondaire',
+      heroEditionLabelLabel: 'Libellé d’édition',
+      heroEditionValueLabel: 'Valeur d’édition',
+      heroFormatsLabelLabel: 'Libellé des formats',
+      heroFormatsValueLabel: 'Valeur des formats',
+      catalogHeadingLabel: 'Titre du Catalogue',
+      catalogSubheadingLabel: 'Sous-titre du Catalogue',
+      libraryHeadingLabel: 'Titre de Ma Bibliothèque',
+      librarySubheadingLabel: 'Sous-titre de Ma Bibliothèque',
+      studioHeadingLabel: 'Titre de l’Atelier',
+      studioSubheadingLabel: 'Sous-titre de l’Atelier',
+      imprintHeadingLabel: 'Titre de la Maison',
+      imprintBodyLabel: 'Présentation de la Maison',
+      pillarTitleLabel: 'Titre du pilier',
+      pillarTextLabel: 'Texte du pilier',
+      footerTaglineLabel: 'Devise de pied de page',
+      footerCitiesLabel: 'Villes',
+      footerRightsLabel: 'Mentions / Droits',
+      saveBtn: 'Enregistrer',
+      resetAllBtn: 'Tout réinitialiser',
+    },
+    editCta: 'Modifier',
     footer: {
       tagline: 'Édition indépendante, lecture attentive et publication numérique.',
       cities: 'Madrid · Paris',
-      rights: '© 2026 Éditions Obsidienne',
+      rights: '© 2026 ESTHER BALAGUER NUEVO',
     },
   },
 };

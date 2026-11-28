@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Pencil } from 'lucide-react';
 import { BookCard } from './components/BookCard';
 import { CartDrawer } from './components/CartDrawer';
 import { Header } from './components/Header';
@@ -7,9 +8,10 @@ import { ImprintSection } from './components/ImprintSection';
 import { LibrarySection } from './components/LibrarySection';
 import { ManuscriptStudio } from './components/ManuscriptStudio';
 import { ReaderDrawer } from './components/ReaderDrawer';
+import { SiteEditorDrawer } from './components/SiteEditorDrawer';
 import { WorkspaceToolbar } from './components/WorkspaceToolbar';
 import { INITIAL_BOOKS } from './data/books';
-import { TRANSLATIONS } from './i18n/translations';
+import { TRANSLATIONS, UIStrings } from './i18n/translations';
 import {
   BookItem,
   CartItem,
@@ -20,6 +22,8 @@ import {
   ReaderFontSize,
   ReaderTheme,
   ReadingProgress,
+  SiteEditorTab,
+  SiteOverrides,
   ThemeMode,
 } from './types';
 
@@ -42,6 +46,12 @@ export default function App() {
   const [customBooks, setCustomBooks] = useState<BookItem[]>(() =>
     readStorage<BookItem[]>('obsidian_custom_books', [])
   );
+  const [bookOverrides, setBookOverrides] = useState<Record<string, BookItem>>(
+    () => readStorage<Record<string, BookItem>>('obsidian_book_overrides', {})
+  );
+  const [siteOverrides, setSiteOverrides] = useState<SiteOverrides>(() =>
+    readStorage<SiteOverrides>('obsidian_site_overrides', {})
+  );
   const [ownedBookIds, setOwnedBookIds] = useState<string[]>(() =>
     readStorage<string[]>('obsidian_owned_ids', ['anatomia-margen'])
   );
@@ -63,12 +73,68 @@ export default function App() {
   const [editionFilter, setEditionFilter] = useState<EditionLanguageFilter>('all');
 
   const [activeReaderBook, setActiveReaderBook] = useState<BookItem | null>(null);
-  const [activeChapterIndex, setActiveChapterIndex] = useState(0);
+  const [activeChapterIndex, setActiveChapterIndex] = useState(() => {
+    try {
+      const chParam = new URLSearchParams(window.location.search).get('chapter');
+      const parsed = chParam ? Number.parseInt(chParam, 10) : 0;
+      return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+    } catch {
+      return 0;
+    }
+  });
+  const [standaloneBookId, setStandaloneBookId] = useState<string | null>(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('read');
+    } catch {
+      return null;
+    }
+  });
+  const [standaloneDraft, setStandaloneDraft] = useState<BookItem | null>(() =>
+    readStorage<BookItem | null>('obsidian_preview_draft', null)
+  );
+  const [editingBook, setEditingBook] = useState<BookItem | null>(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isSiteEditorOpen, setIsSiteEditorOpen] = useState(false);
+  const [siteEditorTab, setSiteEditorTab] = useState<SiteEditorTab>('brand-hero');
   const [lastReceipt, setLastReceipt] = useState<OrderReceipt | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
-  const t = TRANSLATIONS[locale];
+  const baseT = TRANSLATIONS[locale];
+  const t: UIStrings = useMemo(() => {
+    const loc = siteOverrides.locales?.[locale];
+    return {
+      ...baseT,
+      brandName: siteOverrides.brandName?.trim() || baseT.brandName,
+      hero: {
+        ...baseT.hero,
+        ...(loc?.hero || {}),
+      },
+      catalog: {
+        ...baseT.catalog,
+        ...(loc?.catalog || {}),
+      },
+      library: {
+        ...baseT.library,
+        ...(loc?.library || {}),
+      },
+      studio: {
+        ...baseT.studio,
+        ...(loc?.studio || {}),
+      },
+      imprint: {
+        ...baseT.imprint,
+        heading: loc?.imprint?.heading ?? baseT.imprint.heading,
+        body: loc?.imprint?.body ?? baseT.imprint.body,
+        pillars: loc?.imprint?.pillars?.length
+          ? loc.imprint.pillars
+          : baseT.imprint.pillars,
+      },
+      footer: {
+        ...baseT.footer,
+        ...(loc?.footer || {}),
+      },
+    };
+  }, [baseT, locale, siteOverrides]);
 
   // Sync HTML lang attribute and Tailwind v4 dark class
   useEffect(() => {
@@ -86,6 +152,18 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('obsidian_custom_books', JSON.stringify(customBooks));
   }, [customBooks]);
+
+  useEffect(() => {
+    localStorage.setItem('obsidian_book_overrides', JSON.stringify(bookOverrides));
+  }, [bookOverrides]);
+
+  useEffect(() => {
+    localStorage.setItem('obsidian_site_overrides', JSON.stringify(siteOverrides));
+  }, [siteOverrides]);
+
+  useEffect(() => {
+    document.title = t.brandName;
+  }, [t.brandName]);
 
   useEffect(() => {
     localStorage.setItem('obsidian_owned_ids', JSON.stringify(ownedBookIds));
@@ -108,14 +186,40 @@ export default function App() {
   }, [fontSize]);
 
   useEffect(() => {
+    const handleStorageSync = (e: StorageEvent) => {
+      if (!e.key) return;
+      if (e.key === 'obsidian_custom_books') {
+        setCustomBooks(readStorage<BookItem[]>('obsidian_custom_books', []));
+      } else if (e.key === 'obsidian_book_overrides') {
+        setBookOverrides(readStorage<Record<string, BookItem>>('obsidian_book_overrides', {}));
+      } else if (e.key === 'obsidian_owned_ids') {
+        setOwnedBookIds(readStorage<string[]>('obsidian_owned_ids', ['anatomia-margen']));
+      } else if (e.key === 'obsidian_cart') {
+        setCart(readStorage<CartItem[]>('obsidian_cart', []));
+      } else if (e.key === 'obsidian_locale') {
+        setLocale(readStorage<Locale>('obsidian_locale', 'es'));
+      } else if (e.key === 'obsidian_theme') {
+        setTheme(readStorage<ThemeMode>('obsidian_theme', 'dark'));
+      } else if (e.key === 'obsidian_preview_draft') {
+        setStandaloneDraft(readStorage<BookItem | null>('obsidian_preview_draft', null));
+      }
+    };
+    window.addEventListener('storage', handleStorageSync);
+    return () => window.removeEventListener('storage', handleStorageSync);
+  }, []);
+
+  useEffect(() => {
     if (!toastMsg) return;
     const timer = window.setTimeout(() => setToastMsg(null), 3200);
     return () => window.clearTimeout(timer);
   }, [toastMsg]);
 
   const allBooks = useMemo(
-    () => [...customBooks, ...INITIAL_BOOKS],
-    [customBooks]
+    () => [
+      ...customBooks,
+      ...INITIAL_BOOKS.map((b) => bookOverrides[b.id] ?? b),
+    ],
+    [customBooks, bookOverrides]
   );
 
   const filteredBooks = useMemo(() => {
@@ -234,11 +338,90 @@ export default function App() {
     if (activeReaderBook?.id === bookId) {
       setActiveReaderBook(null);
     }
+    if (editingBook?.id === bookId) {
+      setEditingBook(null);
+    }
     setToastMsg(t.toast.manuscriptRemoved);
+  };
+
+  const handleExitStandaloneReader = () => {
+    setStandaloneBookId(null);
+    setActiveReaderBook(null);
+    if (window.location.search.includes('read=')) {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  };
+
+  const handleStartEditBook = (book: BookItem) => {
+    if (standaloneBookId) {
+      handleExitStandaloneReader();
+    }
+    setActiveReaderBook(null);
+    setEditingBook(book);
+    window.setTimeout(() => {
+      const studioEl = document.getElementById('studio');
+      if (studioEl) {
+        studioEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 50);
+  };
+
+  const handleSaveEditedBook = (updatedBook: BookItem) => {
+    const isCustom = customBooks.some((b) => b.id === updatedBook.id);
+    if (isCustom) {
+      setCustomBooks((prev) =>
+        prev.map((b) => (b.id === updatedBook.id ? updatedBook : b))
+      );
+    } else {
+      setBookOverrides((prev) => ({
+        ...prev,
+        [updatedBook.id]: updatedBook,
+      }));
+    }
+    if (activeReaderBook?.id === updatedBook.id) {
+      setActiveReaderBook(updatedBook);
+    }
+    setEditingBook(null);
+    setToastMsg(t.toast.bookUpdated);
+  };
+
+  const handleRestoreOriginalBook = (bookId: string) => {
+    setBookOverrides((prev) => {
+      const next = { ...prev };
+      delete next[bookId];
+      return next;
+    });
+    const original = INITIAL_BOOKS.find((b) => b.id === bookId);
+    if (original && activeReaderBook?.id === bookId) {
+      setActiveReaderBook(original);
+    }
+    setEditingBook(null);
+    setToastMsg(t.toast.bookRestored);
+  };
+
+  const handleOpenSiteEditor = (tab: SiteEditorTab) => {
+    setSiteEditorTab(tab);
+    setIsSiteEditorOpen(true);
+  };
+
+  const handleSaveSiteOverrides = (next: SiteOverrides) => {
+    setSiteOverrides(next);
+    setToastMsg(t.toast.siteSaved);
+  };
+
+  const handleResetSiteOverrides = () => {
+    setSiteOverrides({});
+    setToastMsg(t.toast.siteReset);
   };
 
   const handlePreviewDraft = (draft: BookItem) => {
     const draftBook: BookItem = { ...draft, id: `draft-${Date.now()}` };
+    try {
+      localStorage.setItem('obsidian_preview_draft', JSON.stringify(draftBook));
+    } catch {
+      // ignore storage quota errors
+    }
+    setStandaloneDraft(draftBook);
     setActiveReaderBook(draftBook);
     setActiveChapterIndex(0);
   };
@@ -248,8 +431,83 @@ export default function App() {
     setReaderTheme(nextTheme === 'dark' ? 'obsidian' : 'alabaster');
   };
 
+  const standaloneBook = useMemo(() => {
+    if (!standaloneBookId) return null;
+    if (standaloneBookId === 'draft' || standaloneBookId.startsWith('draft-')) {
+      return standaloneDraft;
+    }
+    return allBooks.find((b) => b.id === standaloneBookId) || null;
+  }, [standaloneBookId, standaloneDraft, allBooks]);
+
+  if (standaloneBook) {
+    const standaloneOwned =
+      standaloneBook.id.startsWith('draft-') ||
+      Boolean(standaloneBook.isUserPublished) ||
+      ownedBookIds.includes(standaloneBook.id);
+    const standaloneInCart = cart.some(
+      (item) => item.bookId === standaloneBook.id
+    );
+
+    return (
+      <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+        <ReaderDrawer
+          book={standaloneBook}
+          locale={locale}
+          t={t}
+          isOwned={standaloneOwned}
+          isInCart={standaloneInCart}
+          isStandalone
+          activeChapterIndex={activeChapterIndex}
+          onChapterChange={(index) => {
+            setActiveChapterIndex(index);
+            if (!standaloneBook.id.startsWith('draft-')) {
+              setProgressMap((prev) => ({
+                ...prev,
+                [standaloneBook.id]: {
+                  chapterIndex: index,
+                  updatedAt: new Date().toISOString(),
+                },
+              }));
+            }
+          }}
+          readerTheme={readerTheme}
+          onReaderThemeChange={setReaderTheme}
+          fontSize={fontSize}
+          onFontSizeChange={setFontSize}
+          onAddToCart={handleAddToCart}
+          onOpenCart={() => setIsCartOpen(true)}
+          onEditBook={handleStartEditBook}
+          onClose={handleExitStandaloneReader}
+        />
+
+        <CartDrawer
+          isOpen={isCartOpen}
+          locale={locale}
+          t={t}
+          cart={cart}
+          books={allBooks}
+          lastReceipt={lastReceipt}
+          onRemoveItem={handleRemoveFromCart}
+          onCompleteOrder={handleCompleteOrder}
+          onClearReceipt={() => setLastReceipt(null)}
+          onClose={() => setIsCartOpen(false)}
+        />
+
+        {toastMsg && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed bottom-4 left-4 right-4 z-50 rounded border border-[#f39c12]/40 bg-[var(--bg-surface-elevated)] px-4 py-3 text-xs font-semibold text-[var(--text-primary)] shadow-xl backdrop-blur-md sm:bottom-5 sm:left-auto sm:right-5"
+          >
+            {toastMsg}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+    <div className="min-h-screen overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <Header
         t={t}
         cartCount={cart.length}
@@ -257,7 +515,11 @@ export default function App() {
       />
 
       <main>
-        <HeroShowcase t={t} />
+        <HeroShowcase
+          t={t}
+          heroImage={siteOverrides.heroImage}
+          onOpenSiteEditor={handleOpenSiteEditor}
+        />
 
         <WorkspaceToolbar
           t={t}
@@ -271,12 +533,13 @@ export default function App() {
           onCategoryChange={setSelectedCategory}
           editionFilter={editionFilter}
           onEditionFilterChange={setEditionFilter}
+          onOpenSiteEditor={handleOpenSiteEditor}
         />
 
         {/* Featured & Filterable Catalog Grid */}
         <section id="catalog" className="py-16 lg:py-20">
           <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-16">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <h2 className="font-serif text-3xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-4xl">
                   {t.catalog.heading}
@@ -285,9 +548,19 @@ export default function App() {
                   {t.catalog.subheading}
                 </p>
               </div>
-              <p className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
-                {filteredBooks.length} {t.catalog.resultsCount}
-              </p>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => handleOpenSiteEditor('sections')}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[var(--border-hairline)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] whitespace-nowrap transition-colors hover:border-[#f39c12] hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t.editCta}</span>
+                </button>
+                <p className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                  {filteredBooks.length} {t.catalog.resultsCount}
+                </p>
+              </div>
             </div>
 
             {filteredBooks.length === 0 ? (
@@ -327,6 +600,8 @@ export default function App() {
                       isInCart={isInCart}
                       onOpenReader={handleOpenReader}
                       onAddToCart={handleAddToCart}
+                      onEditBook={handleStartEditBook}
+                      onOpenCart={() => setIsCartOpen(true)}
                     />
                   );
                 })}
@@ -341,18 +616,33 @@ export default function App() {
           ownedBooks={ownedBooks}
           progressMap={progressMap}
           onOpenReader={handleOpenReader}
+          onEditBook={handleStartEditBook}
           onRemoveCustomBook={handleRemoveCustomBook}
+          onOpenSiteEditor={handleOpenSiteEditor}
         />
 
         <ManuscriptStudio
           locale={locale}
           t={t}
+          editingBook={editingBook}
+          isOverriddenBuiltIn={
+            editingBook ? Boolean(bookOverrides[editingBook.id]) : false
+          }
           onPreviewDraft={handlePreviewDraft}
           onPublishBook={handlePublishBook}
+          onSaveEditedBook={handleSaveEditedBook}
+          onCancelEdit={() => setEditingBook(null)}
+          onRestoreOriginalBook={handleRestoreOriginalBook}
           onSampleLoaded={() => setToastMsg(t.toast.sampleLoaded)}
+          onOpenSiteEditor={handleOpenSiteEditor}
         />
 
-        <ImprintSection t={t} locale={locale} onLocaleChange={setLocale} />
+        <ImprintSection
+          t={t}
+          locale={locale}
+          onLocaleChange={setLocale}
+          onOpenSiteEditor={handleOpenSiteEditor}
+        />
       </main>
 
       {/* Slide-over Reader Drawer */}
@@ -379,6 +669,11 @@ export default function App() {
         fontSize={fontSize}
         onFontSizeChange={setFontSize}
         onAddToCart={handleAddToCart}
+        onOpenCart={() => {
+          setActiveReaderBook(null);
+          setIsCartOpen(true);
+        }}
+        onEditBook={handleStartEditBook}
         onClose={() => setActiveReaderBook(null)}
       />
 
@@ -396,12 +691,24 @@ export default function App() {
         onClose={() => setIsCartOpen(false)}
       />
 
+      {/* Slide-over Site Copy & Cover Editor Drawer */}
+      <SiteEditorDrawer
+        isOpen={isSiteEditorOpen}
+        initialTab={siteEditorTab}
+        locale={locale}
+        t={t}
+        overrides={siteOverrides}
+        onSave={handleSaveSiteOverrides}
+        onResetAll={handleResetSiteOverrides}
+        onClose={() => setIsSiteEditorOpen(false)}
+      />
+
       {/* Subtle Non-Intrusive Toast Feedback */}
       {toastMsg && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-40 rounded border border-[#f39c12]/40 bg-[var(--bg-surface-elevated)] px-4 py-3 text-xs font-semibold text-[var(--text-primary)] shadow-xl backdrop-blur-md"
+          className="fixed bottom-4 left-4 right-4 z-40 rounded border border-[#f39c12]/40 bg-[var(--bg-surface-elevated)] px-4 py-3 text-xs font-semibold text-[var(--text-primary)] shadow-xl backdrop-blur-md sm:bottom-5 sm:left-auto sm:right-5"
         >
           {toastMsg}
         </div>

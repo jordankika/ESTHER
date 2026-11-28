@@ -1,27 +1,51 @@
-import { ChangeEvent, DragEvent, FormEvent, useMemo, useRef, useState } from 'react';
-import { BookPlus, Eye, FileText, Sparkles, UploadCloud } from 'lucide-react';
+import { ChangeEvent, DragEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  BookPlus,
+  Eye,
+  FileText,
+  ImagePlus,
+  Pencil,
+  RotateCcw,
+  Save,
+  Sparkles,
+  UploadCloud,
+  X,
+} from 'lucide-react';
 import { SAMPLE_MANUSCRIPTS } from '../data/books';
 import { UIStrings } from '../i18n/translations';
-import { BookItem, CategoryKey, CoverStyleId, Locale } from '../types';
-import { parseMarkdownChapters } from '../utils/manuscriptParser';
+import { BookItem, CategoryKey, CoverStyleId, Locale, SiteEditorTab } from '../types';
+import { bookToMarkdown, parseMarkdownChapters } from '../utils/manuscriptParser';
 import { BookCover } from './BookCover';
 
 interface ManuscriptStudioProps {
   locale: Locale;
   t: UIStrings;
+  editingBook: BookItem | null;
+  isOverriddenBuiltIn: boolean;
   onPreviewDraft: (book: BookItem) => void;
   onPublishBook: (book: BookItem) => void;
+  onSaveEditedBook: (book: BookItem) => void;
+  onCancelEdit: () => void;
+  onRestoreOriginalBook: (bookId: string) => void;
   onSampleLoaded: () => void;
+  onOpenSiteEditor: (tab: SiteEditorTab) => void;
 }
 
 export function ManuscriptStudio({
   locale,
   t,
+  editingBook,
+  isOverriddenBuiltIn,
   onPreviewDraft,
   onPublishBook,
+  onSaveEditedBook,
+  onCancelEdit,
+  onRestoreOriginalBook,
   onSampleLoaded,
+  onOpenSiteEditor,
 }: ManuscriptStudioProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const coverImageInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [loadedFileName, setLoadedFileName] = useState('');
   const [binaryNote, setBinaryNote] = useState(false);
@@ -32,9 +56,31 @@ export function ManuscriptStudio({
   const [editionLang, setEditionLang] = useState<'es' | 'fr'>(locale);
   const [price, setPrice] = useState('16');
   const [coverStyle, setCoverStyle] = useState<CoverStyleId>('obsidian-gold');
+  const [coverImage, setCoverImage] = useState('');
   const [synopsis, setSynopsis] = useState('');
   const [rawContent, setRawContent] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    if (!editingBook) return;
+    setErrorMsg('');
+    setBinaryNote(false);
+    setTitle(editingBook.title[locale] || editingBook.title.es || editingBook.title.fr);
+    setSubtitle(
+      editingBook.subtitle[locale] || editingBook.subtitle.es || editingBook.subtitle.fr
+    );
+    setAuthor(editingBook.author);
+    setCategory(editingBook.category);
+    setEditionLang(editingBook.editionLang);
+    setPrice(String(editingBook.price));
+    setCoverStyle(editingBook.coverStyle);
+    setCoverImage(editingBook.coverImage || '');
+    setSynopsis(
+      editingBook.synopsis[locale] || editingBook.synopsis.es || editingBook.synopsis.fr
+    );
+    setRawContent(bookToMarkdown(editingBook, locale));
+    setLoadedFileName(editingBook.sourceFileName || '');
+  }, [editingBook, locale]);
 
   const parsed = useMemo(() => {
     const fallbackTitle =
@@ -85,12 +131,27 @@ export function ManuscriptStudio({
     e.target.value = '';
   };
 
+  const handleCoverImageUpload = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setCoverImage(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
   const handleLoadSample = () => {
     setErrorMsg('');
     setBinaryNote(false);
     const activeLang = locale;
     setEditionLang(activeLang);
-    setLoadedFileName(activeLang === 'es' ? 'jardin-letras-perdidas.md' : 'jardin-lettres-retrouvees.md');
+    setLoadedFileName(
+      activeLang === 'es' ? 'jardin-letras-perdidas.md' : 'jardin-lettres-retrouvees.md'
+    );
     setTitle(
       activeLang === 'es'
         ? 'El Jardín de las Letras Perdidas'
@@ -118,14 +179,81 @@ export function ManuscriptStudio({
       (editionLang === 'es' ? 'Edición de Autor' : 'Édition d’Auteur');
     const cleanSubtitle =
       subtitle.trim() ||
-      (editionLang === 'es' ? 'Edición digital independiente' : 'Édition numérique indépendante');
-    const cleanAuthor = author.trim() || (editionLang === 'es' ? 'Autor Independiente' : 'Auteur Indépendant');
+      (editionLang === 'es'
+        ? 'Edición digital independiente'
+        : 'Édition numérique indépendante');
+    const cleanAuthor =
+      author.trim() ||
+      (editionLang === 'es' ? 'Autor Independiente' : 'Auteur Indépendant');
     const cleanSynopsis =
       synopsis.trim() ||
       (editionLang === 'es'
         ? 'Obra publicada directamente desde el Estudio Editorial Obsidian.'
         : 'Ouvrage publié directement depuis l’Atelier Éditions Obsidienne.');
     const parsedPrice = Math.max(0, Number.parseFloat(price) || 0);
+    const trimmedCoverImage = coverImage.trim() || undefined;
+
+    if (editingBook) {
+      const otherLocale: Locale = locale === 'es' ? 'fr' : 'es';
+      const mergedChapters = parsed.chapters.map((ch, idx) => {
+        const prevCh = editingBook.chapters[idx];
+        return {
+          id: prevCh?.id || ch.id,
+          title: {
+            es:
+              locale === 'es'
+                ? ch.title.es
+                : prevCh?.title.es || ch.title.es,
+            fr:
+              locale === 'fr'
+                ? ch.title.fr
+                : prevCh?.title.fr || ch.title.fr,
+          },
+          paragraphs: {
+            es:
+              locale === 'es'
+                ? ch.paragraphs.es
+                : prevCh?.paragraphs.es?.length
+                  ? prevCh.paragraphs.es
+                  : ch.paragraphs.es,
+            fr:
+              locale === 'fr'
+                ? ch.paragraphs.fr
+                : prevCh?.paragraphs.fr?.length
+                  ? prevCh.paragraphs.fr
+                  : ch.paragraphs.fr,
+          },
+        };
+      });
+
+      return {
+        ...editingBook,
+        title: {
+          ...editingBook.title,
+          [locale]: cleanTitle,
+          ...(editingBook.isUserPublished ? { [otherLocale]: cleanTitle } : {}),
+        },
+        subtitle: {
+          ...editingBook.subtitle,
+          [locale]: cleanSubtitle,
+          ...(editingBook.isUserPublished ? { [otherLocale]: cleanSubtitle } : {}),
+        },
+        author: cleanAuthor,
+        category,
+        editionLang,
+        price: parsedPrice,
+        pages: parsed.estimatedPages,
+        synopsis: {
+          ...editingBook.synopsis,
+          [locale]: cleanSynopsis,
+          ...(editingBook.isUserPublished ? { [otherLocale]: cleanSynopsis } : {}),
+        },
+        coverImage: trimmedCoverImage,
+        coverStyle,
+        chapters: mergedChapters,
+        sourceFileName: loadedFileName || editingBook.sourceFileName,
+      };
+    }
 
     return {
       id: `custom-${Date.now()}`,
@@ -143,11 +271,28 @@ export function ManuscriptStudio({
         fr: 'Édition d’auteur · Manuscrit numérique',
       },
       synopsis: { es: cleanSynopsis, fr: cleanSynopsis },
+      coverImage: trimmedCoverImage,
       coverStyle,
       chapters: parsed.chapters,
       isUserPublished: true,
       sourceFileName: loadedFileName || undefined,
     };
+  };
+
+  const resetFields = () => {
+    setTitle('');
+    setSubtitle('');
+    setAuthor('');
+    setCategory('fiction');
+    setEditionLang(locale);
+    setPrice('16');
+    setCoverStyle('obsidian-gold');
+    setCoverImage('');
+    setSynopsis('');
+    setRawContent('');
+    setLoadedFileName('');
+    setBinaryNote(false);
+    setErrorMsg('');
   };
 
   const handlePreview = () => {
@@ -166,26 +311,21 @@ export function ManuscriptStudio({
       return;
     }
     setErrorMsg('');
-    const newBook = buildBookObject();
-    onPublishBook(newBook);
-    setTitle('');
-    setSubtitle('');
-    setAuthor('');
-    setSynopsis('');
-    setRawContent('');
-    setLoadedFileName('');
-    setBinaryNote(false);
+    const bookObj = buildBookObject();
+    if (editingBook) {
+      onSaveEditedBook(bookObj);
+      resetFields();
+    } else {
+      onPublishBook(bookObj);
+      resetFields();
+    }
   };
 
-  const handleReset = () => {
-    setTitle('');
-    setSubtitle('');
-    setAuthor('');
-    setSynopsis('');
-    setRawContent('');
-    setLoadedFileName('');
-    setBinaryNote(false);
-    setErrorMsg('');
+  const handleCancelOrReset = () => {
+    resetFields();
+    if (editingBook) {
+      onCancelEdit();
+    }
   };
 
   return (
@@ -206,15 +346,64 @@ export function ManuscriptStudio({
               {t.studio.subheading}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={handleLoadSample}
-            className="inline-flex min-h-[40px] items-center gap-2 self-start rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] whitespace-nowrap shrink-0 transition-colors hover:border-[#f39c12] hover:text-[#ffbe70] cursor-pointer"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-[#f39c12]" aria-hidden="true" />
-            <span>{t.studio.loadSampleBtn}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 self-start">
+            <button
+              type="button"
+              onClick={() => onOpenSiteEditor('sections')}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-[var(--border-hairline)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] whitespace-nowrap transition-colors hover:border-[#f39c12] hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t.editCta}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleLoadSample}
+              className="inline-flex min-h-[40px] items-center gap-2 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] whitespace-nowrap shrink-0 transition-colors hover:border-[#f39c12] hover:text-[#ffbe70] cursor-pointer"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[#f39c12]" aria-hidden="true" />
+              <span>{t.studio.loadSampleBtn}</span>
+            </button>
+          </div>
         </div>
+
+        {editingBook && (
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#f39c12]/45 bg-[#f39c12]/10 px-4 py-3 text-xs">
+            <div className="flex min-w-0 items-center gap-2">
+              <Pencil className="h-4 w-4 shrink-0 text-[#f39c12]" aria-hidden="true" />
+              <span className="font-semibold text-[var(--text-primary)]">
+                {t.studio.editingBannerLabel}
+              </span>
+              <span className="truncate font-serif text-sm font-semibold text-[var(--accent-amber-bright)]">
+                {editingBook.title[locale] || editingBook.title.es}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {isOverriddenBuiltIn && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onRestoreOriginalBook(editingBook.id);
+                    resetFields();
+                  }}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 font-semibold text-[var(--text-primary)] hover:border-[#f39c12] cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t.studio.restoreOriginalBtn}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleCancelOrReset}
+                className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t.studio.cancelEditBtn}</span>
+              </button>
+            </div>
+          </div>
+        )}
 
         <form
           onSubmit={handlePublish}
@@ -275,7 +464,7 @@ export function ManuscriptStudio({
               )}
             </div>
 
-            {/* Live Book Cover Preview */}
+            {/* Live Book Cover Preview + Cover Image Editor */}
             <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-6">
               <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
                 <span>{t.studio.formCoverLabel}</span>
@@ -288,6 +477,7 @@ export function ManuscriptStudio({
                 <BookCover
                   title={title.trim() || t.studio.formTitlePlaceholder}
                   author={author.trim() || t.studio.formAuthorPlaceholder}
+                  image={coverImage.trim() || undefined}
                   coverStyle={coverStyle}
                   editionLang={editionLang}
                 />
@@ -305,7 +495,7 @@ export function ManuscriptStudio({
                     key={opt.id}
                     type="button"
                     onClick={() => setCoverStyle(opt.id)}
-                    className={`min-h-[34px] rounded px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                    className={`min-h-[36px] rounded px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                       coverStyle === opt.id
                         ? 'bg-[#f39c12] text-[#121316]'
                         : 'border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -314,6 +504,46 @@ export function ManuscriptStudio({
                     {opt.label}
                   </button>
                 ))}
+              </div>
+
+              <div className="mt-5 border-t border-[var(--border-hairline)] pt-4">
+                <label className="block text-xs font-semibold text-[var(--text-secondary)]">
+                  {t.studio.editCoverBtn}
+                </label>
+                <input
+                  type="url"
+                  value={coverImage}
+                  onChange={(e) => setCoverImage(e.target.value)}
+                  placeholder={t.studio.coverImageUrlPlaceholder}
+                  className="mt-1.5 w-full rounded-t border-b border-[var(--border-strong)] bg-[var(--bg-input)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#f39c12] focus:outline-none"
+                />
+                <input
+                  ref={coverImageInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleCoverImageUpload}
+                  className="hidden"
+                />
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => coverImageInputRef.current?.click()}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[var(--border-strong)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[#f39c12] cursor-pointer"
+                  >
+                    <ImagePlus className="h-3.5 w-3.5 text-[#f39c12]" aria-hidden="true" />
+                    <span>{t.studio.uploadCoverBtn}</span>
+                  </button>
+                  {coverImage && (
+                    <button
+                      type="button"
+                      onClick={() => setCoverImage('')}
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[var(--border-hairline)] px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{t.studio.removeCoverBtn}</span>
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -330,7 +560,7 @@ export function ManuscriptStudio({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder={t.studio.formTitlePlaceholder}
-                  className="mt-1.5 w-full rounded-t border-b border-[var(--border-strong)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#f39c12] focus:outline-none"
+                  className="mt-1.5 w-full rounded-t border-b border-[var(--border-strong)] bg-[var(--bg-input)] px-3.5 py-2.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#f39c12] focus:outline-none sm:text-sm"
                 />
               </div>
 
@@ -343,7 +573,7 @@ export function ManuscriptStudio({
                   value={author}
                   onChange={(e) => setAuthor(e.target.value)}
                   placeholder={t.studio.formAuthorPlaceholder}
-                  className="mt-1.5 w-full rounded-t border-b border-[var(--border-strong)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#f39c12] focus:outline-none"
+                  className="mt-1.5 w-full rounded-t border-b border-[var(--border-strong)] bg-[var(--bg-input)] px-3.5 py-2.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#f39c12] focus:outline-none sm:text-sm"
                 />
               </div>
 
@@ -356,7 +586,7 @@ export function ManuscriptStudio({
                   value={subtitle}
                   onChange={(e) => setSubtitle(e.target.value)}
                   placeholder={t.studio.formSubtitlePlaceholder}
-                  className="mt-1.5 w-full rounded-t border-b border-[var(--border-strong)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#f39c12] focus:outline-none"
+                  className="mt-1.5 w-full rounded-t border-b border-[var(--border-strong)] bg-[var(--bg-input)] px-3.5 py-2.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#f39c12] focus:outline-none sm:text-sm"
                 />
               </div>
 
@@ -369,7 +599,7 @@ export function ManuscriptStudio({
                   onChange={(e) =>
                     setCategory(e.target.value as Exclude<CategoryKey, 'all'>)
                   }
-                  className="mt-1.5 w-full rounded-t border-b border-[var(--border-strong)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] focus:border-[#f39c12] focus:outline-none"
+                  className="mt-1.5 w-full rounded-t border-b border-[var(--border-strong)] bg-[var(--bg-input)] px-3.5 py-2.5 text-base text-[var(--text-primary)] focus:border-[#f39c12] focus:outline-none sm:text-sm"
                 >
                   <option value="fiction">{t.categories.fiction}</option>
                   <option value="essay">{t.categories.essay}</option>
@@ -386,7 +616,7 @@ export function ManuscriptStudio({
                   <select
                     value={editionLang}
                     onChange={(e) => setEditionLang(e.target.value as 'es' | 'fr')}
-                    className="mt-1.5 w-full rounded-t border-b border-[var(--border-strong)] bg-[var(--bg-input)] px-3 py-2.5 text-sm text-[var(--text-primary)] focus:border-[#f39c12] focus:outline-none"
+                    className="mt-1.5 w-full rounded-t border-b border-[var(--border-strong)] bg-[var(--bg-input)] px-3 py-2.5 text-base text-[var(--text-primary)] focus:border-[#f39c12] focus:outline-none sm:text-sm"
                   >
                     <option value="es">Español (ES)</option>
                     <option value="fr">Français (FR)</option>
@@ -403,7 +633,7 @@ export function ManuscriptStudio({
                     step="0.5"
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
-                    className="mt-1.5 w-full rounded-t border-b border-[var(--border-strong)] bg-[var(--bg-input)] px-3 py-2.5 font-mono text-sm tabular-nums text-[var(--text-primary)] focus:border-[#f39c12] focus:outline-none"
+                    className="mt-1.5 w-full rounded-t border-b border-[var(--border-strong)] bg-[var(--bg-input)] px-3 py-2.5 font-mono text-base tabular-nums text-[var(--text-primary)] focus:border-[#f39c12] focus:outline-none sm:text-sm"
                   />
                 </div>
               </div>
@@ -417,7 +647,7 @@ export function ManuscriptStudio({
                   value={synopsis}
                   onChange={(e) => setSynopsis(e.target.value)}
                   placeholder={t.studio.formSynopsisPlaceholder}
-                  className="mt-1.5 w-full rounded-t border-b border-[var(--border-strong)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#f39c12] focus:outline-none"
+                  className="mt-1.5 w-full rounded-t border-b border-[var(--border-strong)] bg-[var(--bg-input)] px-3.5 py-2.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#f39c12] focus:outline-none sm:text-sm"
                 />
               </div>
 
@@ -452,10 +682,10 @@ export function ManuscriptStudio({
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-5">
               <button
                 type="button"
-                onClick={handleReset}
+                onClick={handleCancelOrReset}
                 className="min-h-[40px] rounded px-3 py-2 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
               >
-                {t.studio.clearBtn}
+                {editingBook ? t.studio.cancelEditBtn : t.studio.clearBtn}
               </button>
 
               <div className="flex flex-wrap items-center gap-3">
@@ -472,8 +702,14 @@ export function ManuscriptStudio({
                   type="submit"
                   className="inline-flex min-h-[42px] items-center gap-2 rounded bg-[#f39c12] px-5 py-2 text-xs font-semibold text-[#121316] whitespace-nowrap transition-colors hover:bg-[#ffbe70] cursor-pointer"
                 >
-                  <BookPlus className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t.studio.publishBtn}</span>
+                  {editingBook ? (
+                    <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <BookPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>
+                    {editingBook ? t.studio.saveChangesBtn : t.studio.publishBtn}
+                  </span>
                 </button>
               </div>
             </div>

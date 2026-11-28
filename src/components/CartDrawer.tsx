@@ -66,7 +66,7 @@ export function CartDrawer({
       <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />
 
       <aside className="relative z-10 flex h-full w-full max-w-[480px] flex-col border-l border-[var(--border-hairline)] bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-6 py-5">
+        <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-4 py-4 sm:px-6 sm:py-5">
           <div className="flex items-center gap-2.5">
             <ShoppingBag className="h-5 w-5 text-[#f39c12]" aria-hidden="true" />
             <h2 className="font-serif text-xl font-semibold">{t.cart.title}</h2>
@@ -84,7 +84,7 @@ export function CartDrawer({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-6">
+        <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6">
           {lastReceipt ? (
             <div className="rounded-lg border border-[#f39c12]/35 bg-[var(--bg-surface)] p-6">
               <div className="flex items-center gap-3 text-[#f39c12]">
@@ -188,7 +188,7 @@ export function CartDrawer({
                         <button
                           type="button"
                           onClick={() => onRemoveItem(book.id)}
-                          className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)] hover:text-[#ffb4ab] cursor-pointer"
+                          className="inline-flex min-h-[36px] items-center gap-1 rounded px-2 text-xs text-[var(--text-muted)] hover:text-[#ffb4ab] cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>{t.cart.removeItem}</span>
@@ -205,7 +205,7 @@ export function CartDrawer({
         {!lastReceipt && cartBooks.length > 0 && (
           <form
             onSubmit={handleSubmit}
-            className="border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-6 py-5"
+            className="border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-4 sm:px-6 sm:py-5"
           >
             <div className="space-y-3">
               <div>
